@@ -119,7 +119,7 @@ test('CRUD, filtering, atomic import, batches, referential integrity and default
   const group = (await data('/api/groups')).find((g) => g.name === '测试分组');
   await data('/api/tasks/' + taskId, 'PUT', { ...task, group_id: group.id });
   assert.equal((await req('/api/groups/' + group.id, 'DELETE')).status, 409);
-  assert.equal((await req('/api/webhooks/1', 'DELETE')).status, 400);
+  assert.equal((await req('/api/webhooks/1', 'DELETE')).status, 409);
   const saved = await db.prepare('SELECT * FROM webhook_targets WHERE id=1').first();
   await data('/api/webhooks/1', 'PUT', {
     ...saved,
@@ -239,4 +239,62 @@ test('account changes require current password and revoke every existing session
     password: 'new-test-password-123',
   });
   assert.equal((await req('/api/session')).status, 401);
+});
+
+test('an unused channel is deletable even when it is the seeded Server酱³ target', async () => {
+  const response = await req('/api/login', 'POST', {
+    username: 'new-admin',
+    password: 'new-test-password-123',
+  });
+  assert.equal(response.status, 200);
+  const login = await response.json();
+  csrf = login.csrf;
+  cookie = response.headers.get('set-cookie').split(';')[0];
+
+  await data('/api/webhooks', 'POST', {
+    name: '替换通道',
+    method: 'post_json',
+    url: 'https://example.com/hook',
+    template: '{"title":"{{title}}"}',
+  });
+  const settings = await data('/api/settings');
+  const seeded = settings.targets.find((t) => t.id === 1);
+  assert.equal(seeded.provider, 'serverchan3');
+  assert.equal(seeded.task_count, 2);
+  const replacement = settings.targets.find((t) => t.name === '替换通道');
+  assert.equal(replacement.task_count, 0);
+
+  const tasks = (await data('/api/tasks')).tasks.filter((t) => t.webhook_id === seeded.id);
+  assert.equal(tasks.length, 2);
+  for (const task of tasks)
+    await data('/api/tasks/' + task.id, 'PUT', {
+      title: task.title,
+      message: task.message,
+      url: task.url,
+      cron_expression: task.cron_expression,
+      enabled: task.enabled,
+      tags: task.tags,
+      group_id: task.group_id,
+      webhook_id: replacement.id,
+    });
+
+  // The channel is no longer privileged: it may be renamed and then removed.
+  await data('/api/webhooks/1', 'PUT', { ...seeded, name: '旧通道' });
+  assert.equal((await req('/api/webhooks/1', 'DELETE')).status, 200);
+  assert.equal(
+    (await data('/api/settings')).targets.some((t) => t.id === 1),
+    false,
+  );
+
+  // The oldest remaining channel becomes the fallback for tasks created without one.
+  const created = await data('/api/tasks', 'POST', {
+    title: '默认通道任务',
+    cron_expression: '0 9 * * *',
+  });
+  assert.equal((await data('/api/tasks/' + created.id)).webhook_id, 2);
+
+  const refused = await req('/api/webhooks/' + replacement.id, 'DELETE');
+  assert.equal(refused.status, 409);
+  assert.match((await refused.json()).error, /2 个任务使用此通道/);
+  await data('/api/tasks/' + created.id, 'DELETE');
 });

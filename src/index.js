@@ -188,9 +188,11 @@ async function validateTask(db, input, importing = false) {
   )
     fail('标签最多 20 个，每个最多 50 字');
   const defaultGroup = await stmt(db, "SELECT id FROM groups WHERE name='默认'").first();
+  // No channel is privileged: the oldest channel is the fallback for tasks that
+  // arrive without a webhook_id, and every channel stays deletable when unused.
   const defaultTarget = await stmt(
     db,
-    "SELECT id FROM webhook_targets WHERE provider='serverchan3' ORDER BY id LIMIT 1",
+    'SELECT id FROM webhook_targets ORDER BY id LIMIT 1',
   ).first();
   let group_id = input.group_id ? id(input.group_id) : defaultGroup?.id;
   let webhook_id =
@@ -199,15 +201,17 @@ async function validateTask(db, input, importing = false) {
       : input.webhook_id
         ? id(input.webhook_id)
         : defaultTarget?.id;
-  if (!(await stmt(db, 'SELECT id FROM groups WHERE id=?', group_id || 0).first())) {
+  if (!group_id) fail('请先创建默认分组');
+  if (!webhook_id) fail('请先创建推送通道');
+  if (!(await stmt(db, 'SELECT id FROM groups WHERE id=?', group_id).first())) {
     if (importing) group_id = defaultGroup?.id;
     else fail('分组不存在');
   }
-  if (!(await stmt(db, 'SELECT id FROM webhook_targets WHERE id=?', webhook_id || 0).first())) {
+  if (!(await stmt(db, 'SELECT id FROM webhook_targets WHERE id=?', webhook_id).first())) {
     if (importing) webhook_id = defaultTarget?.id;
     else fail('Webhook 通道不存在');
   }
-  if (!group_id || !webhook_id) fail('请先创建默认分组和 Server酱³ 通道');
+  if (!group_id || !webhook_id) fail('请先创建默认分组和推送通道');
   if (input.enabled !== undefined && ![true, false, 0, 1].includes(input.enabled))
     fail('启用状态必须是布尔值');
   return {
@@ -467,7 +471,10 @@ async function api(request, env) {
         username: await setting(db, 'auth.username'),
         note: (await setting(db, 'auth.note')) || '',
       },
-      targets: await rows(db, 'SELECT * FROM webhook_targets ORDER BY id'),
+      targets: await rows(
+        db,
+        'SELECT w.*,(SELECT COUNT(*) FROM tasks t WHERE t.webhook_id=w.id) AS task_count FROM webhook_targets w ORDER BY w.id',
+      ),
       serverchan_secrets_configured: Boolean(env.SERVERCHAN_UID && env.SERVERCHAN_SENDKEY),
     });
   if (path === '/api/settings/auth' && method === 'PUT') {
@@ -511,11 +518,6 @@ async function api(request, env) {
         id(targetRoute[1]),
       ).first();
       if (!old) fail('通道不存在', 404);
-      if (
-        old.provider === 'serverchan3' &&
-        (target.provider !== 'serverchan3' || target.name !== 'Server酱³')
-      )
-        fail('默认 Server酱³ 通道不能改名或更换类型');
       await stmt(
         db,
         'UPDATE webhook_targets SET name=?,method=?,url=?,template=?,note=?,provider=? WHERE id=?',
@@ -543,9 +545,10 @@ async function api(request, env) {
       return json({ ok: true });
     }
     if (method === 'DELETE' && !targetRoute[2]) {
-      if (target.provider === 'serverchan3') fail('默认 Server酱³ 通道不能删除');
-      if (await stmt(db, 'SELECT id FROM tasks WHERE webhook_id=? LIMIT 1', targetId).first())
-        fail('通道仍被任务使用', 409);
+      const usage = (
+        await stmt(db, 'SELECT COUNT(*) AS n FROM tasks WHERE webhook_id=?', targetId).first()
+      ).n;
+      if (usage) fail(`仍有 ${usage} 个任务使用此通道，请把这些任务切换到其他通道后再删除`, 409);
       await stmt(db, 'DELETE FROM webhook_targets WHERE id=?', targetId).run();
       return json({ ok: true });
     }

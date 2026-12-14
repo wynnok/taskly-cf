@@ -705,7 +705,7 @@ async function settingsPage() {
   const cards = settings.targets
     .map(
       (t) =>
-        `<form class="webhook-card" data-target-form="${t.id}"><div class="panel-head"><h3>${escape(t.name)}</h3><span class="badge neutral">${t.provider === 'serverchan3' ? '默认通道' : '自定义 Webhook'}</span></div><div class="field-grid"><label><span>通道名称</span><input name="name" value="${escape(t.name)}" ${t.provider === 'serverchan3' ? 'readonly' : ''} required></label><label><span>请求方式</span><select name="method">${[
+        `<form class="webhook-card" data-target-form="${t.id}"><div class="panel-head"><h3>${escape(t.name)}</h3><span class="badge neutral">${t.provider === 'serverchan3' ? 'Server酱³' : '自定义 Webhook'}</span><button type="button" class="count-link" data-action="target-tasks" data-id="${t.id}">${t.task_count} 个任务</button></div><div class="field-grid"><label><span>通道名称</span><input name="name" value="${escape(t.name)}" required></label><label><span>请求方式</span><select name="method">${[
           ['get', 'GET'],
           ['post_json', 'POST (JSON)'],
           ['post_form', 'POST (表单)'],
@@ -713,7 +713,7 @@ async function settingsPage() {
           .map(([v, n]) => `<option value="${v}" ${v === t.method ? 'selected' : ''}>${n}</option>`)
           .join(
             '',
-          )}</select></label><label class="full">${t.provider === 'serverchan3' ? 'Server酱³ 推送地址' : '请求地址'}<input name="url" value="${escape(t.url)}" placeholder="${t.provider === 'serverchan3' ? 'https://UID.push.ft07.com/send/SENDKEY.send' : 'https://example.com/webhook'}" autocomplete="off"><small>${t.provider === 'serverchan3' ? '留空时使用 Worker secrets：SERVERCHAN_UID / SERVERCHAN_SENDKEY。' : 'GET 地址可使用占位符。'}</small></label><label class="full"><span>请求模板</span><textarea name="template" spellcheck="false">${escape(t.template)}</textarea><small>可用变量：{{title}}、{{content}}、{{url}}、{{time}}；JSON 中的变量需置于双引号内。</small></label><label class="full"><span>备注</span><input name="note" value="${escape(t.note)}"></label></div><div class="actions"><button type="submit">${icon('floppy-disk')} 保存通道</button><button type="button" data-action="test-target" data-id="${t.id}">${icon('plugs-connected')} 测试已保存通道</button>${t.provider === 'generic' ? `<button type="button" class="danger" data-action="delete-target" data-id="${t.id}">${icon('trash')} 删除通道</button>` : ''}</div><input type="hidden" name="provider" value="${t.provider}"></form>`,
+          )}</select></label><label class="full">${t.provider === 'serverchan3' ? 'Server酱³ 推送地址' : '请求地址'}<input name="url" value="${escape(t.url)}" placeholder="${t.provider === 'serverchan3' ? 'https://UID.push.ft07.com/send/SENDKEY.send' : 'https://example.com/webhook'}" autocomplete="off"><small>${t.provider === 'serverchan3' ? '留空时使用 Worker secrets：SERVERCHAN_UID / SERVERCHAN_SENDKEY。' : 'GET 地址可使用占位符。'}</small></label><label class="full"><span>请求模板</span><textarea name="template" spellcheck="false">${escape(t.template)}</textarea><small>可用变量：{{title}}、{{content}}、{{url}}、{{time}}；JSON 中的变量需置于双引号内。</small></label><label class="full"><span>备注</span><input name="note" value="${escape(t.note)}"></label></div><div class="actions"><button type="submit">${icon('floppy-disk')} 保存通道</button><button type="button" data-action="test-target" data-id="${t.id}">${icon('plugs-connected')} 测试已保存通道</button><button type="button" class="danger" data-action="delete-target" data-id="${t.id}">${icon('trash')} 删除通道</button></div><input type="hidden" name="provider" value="${t.provider}"></form>`,
     )
     .join('');
   return (
@@ -760,7 +760,8 @@ async function editTask(taskId) {
         enabled: true,
         tags: [],
         group_id: state.groups.find((g) => g.name === '默认')?.id,
-        webhook_id: state.targets.find((t) => t.provider === 'serverchan3')?.id,
+        // Match the server fallback: the oldest channel receives tasks without one.
+        webhook_id: state.targets[0]?.id,
       };
   showDialog(
     taskId ? '编辑任务' : '新建任务',
@@ -814,6 +815,7 @@ const handlers = {
   history: (b) => showHistory(Number(b.dataset.id)),
   'history-page': (b) => showHistory(Number(b.dataset.id), Number(b.dataset.value)),
   'group-tasks': (b) => navigate('/tasks?group_id=' + b.dataset.id),
+  'target-tasks': (b) => navigate('/tasks?webhook_id=' + b.dataset.id),
   'clear-filters': () => navigate('/tasks'),
   page: (b) => {
     const query = new URLSearchParams(location.search);
@@ -892,7 +894,7 @@ const handlers = {
   import: () =>
     showDialog(
       '导入任务',
-      '<form id="import-form"><p class="muted">支持旧应用或 Taskly 导出的任务 JSON 数组。原邮件任务自动使用 Server酱³；每次最多 100 个任务，导入会创建新任务。</p><input class="file-input" type="file" name="file" accept=".json,application/json" required></form>',
+      '<form id="import-form"><p class="muted">支持旧应用或 Taskly 导出的任务 JSON 数组。原邮件任务自动使用最早的推送通道；每次最多 100 个任务，导入会创建新任务。</p><input class="file-input" type="file" name="file" accept=".json,application/json" required></form>',
       '<button data-action="close-dialog">取消</button><button class="primary" form="import-form" type="submit">导入</button>',
     ),
   month: async (b) => {

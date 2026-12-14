@@ -201,17 +201,19 @@ async function validateTask(db, input, importing = false) {
       : input.webhook_id
         ? id(input.webhook_id)
         : defaultTarget?.id;
-  if (!group_id) fail('请先创建默认分组');
-  if (!webhook_id) fail('请先创建推送通道');
-  if (!(await stmt(db, 'SELECT id FROM groups WHERE id=?', group_id).first())) {
+  if (group_id && !(await stmt(db, 'SELECT id FROM groups WHERE id=?', group_id).first())) {
     if (importing) group_id = defaultGroup?.id;
     else fail('分组不存在');
   }
-  if (!(await stmt(db, 'SELECT id FROM webhook_targets WHERE id=?', webhook_id).first())) {
+  if (
+    webhook_id &&
+    !(await stmt(db, 'SELECT id FROM webhook_targets WHERE id=?', webhook_id).first())
+  ) {
     if (importing) webhook_id = defaultTarget?.id;
     else fail('Webhook 通道不存在');
   }
-  if (!group_id || !webhook_id) fail('请先创建默认分组和推送通道');
+  if (!group_id) fail('请先创建默认分组');
+  if (!webhook_id) fail('请先创建推送通道');
   if (input.enabled !== undefined && ![true, false, 0, 1].includes(input.enabled))
     fail('启用状态必须是布尔值');
   return {

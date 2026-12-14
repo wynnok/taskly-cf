@@ -339,7 +339,10 @@ async function metadata() {
 }
 function targetNotice(settings) {
   const defaultTarget = state.targets.find((t) => t.provider === 'serverchan3');
-  return defaultTarget && !defaultTarget.url && !settings.serverchan_secrets_configured
+  return defaultTarget &&
+    defaultTarget.task_count > 0 &&
+    !defaultTarget.url &&
+    !settings.serverchan_secrets_configured
     ? '<div class="notice warn"><i class="ph ph-warning-circle" aria-hidden="true"></i><span>Server酱³ 尚未配置推送地址。请到 <a href="/settings" data-page="settings">设置</a> 填写地址，或配置 Worker 的 UID / SendKey secrets。</span></div>'
     : '';
 }

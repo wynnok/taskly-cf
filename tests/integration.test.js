@@ -288,10 +288,28 @@ test('an unused channel is deletable even when it is the seeded Server酱³ targ
 
   // The oldest remaining channel becomes the fallback for tasks created without one.
   const created = await data('/api/tasks', 'POST', {
-    title: '默认通道任务',
+    title: '未指定通道任务',
     cron_expression: '0 9 * * *',
   });
   assert.equal((await data('/api/tasks/' + created.id)).webhook_id, 2);
+
+  // Imported legacy email tasks carry no channel in the old app's data; same fallback.
+  assert.equal(
+    (
+      await data('/api/tasks/import', 'POST', [
+        {
+          title: '导入邮件任务',
+          message: '来自旧应用',
+          cron_expression: '0 9 * * *',
+          channel: 'email',
+        },
+      ])
+    ).count,
+    1,
+  );
+  const [imported] = (await data('/api/tasks?q=导入邮件任务')).tasks;
+  assert.equal(imported.webhook_id, 2);
+  await data('/api/tasks/' + imported.id, 'DELETE');
 
   const refused = await req('/api/webhooks/' + replacement.id, 'DELETE');
   assert.equal(refused.status, 409);

@@ -1214,8 +1214,11 @@ td .tag:last-child {
   margin-right: 0;
 }
 
+/* The "nothing here" row is one for the whole table, never a first-column
+   cell of a restacked row. */
 .data-table td.empty,
 .table-wrap > table td.empty {
+  grid-column: 1 / -1;
   padding: var(--space-40) var(--space-16);
   color: var(--color-muted);
   font-size: var(--text-sm);
@@ -1453,17 +1456,12 @@ dialog::backdrop {
   display: table-cell;
 }
 
-@media (max-width: 1023px) {
-  .hide-sm {
-    display: none;
-  }
-}
-
-/* The task table is the one table whose content alone needs ~730px: seven
+/* The task table is the one table whose content needs ~730px by itself: seven
    columns, three of them carrying a schedule, a result and a row of buttons.
-   Below this width a row restacks into a block, so the title column never
+   Under 1200px a row restacks into a block, so the title column never
    collapses into a sliver and the panel never scrolls sideways. Every other
-   table keeps its columns until the shared restack below. */
+   table keeps its columns until the shared restack below; above this width
+   the column widths live with the rest of the tasks rules in pages.css. */
 @media (max-width: 1199px) {
   [data-page='tasks'] .data-table thead {
     position: absolute;
@@ -1501,17 +1499,20 @@ dialog::backdrop {
   }
 
   [data-page='tasks'] .data-table td.switch-cell,
-  [data-page='tasks'] .data-table td.actions-cell,
-  [data-page='tasks'] .row-actions {
+  [data-page='tasks'] .data-table td.actions-cell {
     justify-self: end;
+  }
+
+  [data-page='tasks'] .row-actions {
+    gap: var(--space-4);
   }
 
   [data-page='tasks'] .task-message {
     max-width: 100%;
   }
 
-  /* Check, title and switch on one line, then the plan, then the result. */
-  [data-page='tasks'] .data-table td:nth-child(1) {
+  /* Columns: 1 check, 2 title, 3 group, 4 plan, 5 switch, 6 result, 7 actions. */
+  [data-page='tasks'] .data-table td:nth-child(1):not(.empty) {
     grid-column: 1;
     grid-row: 1 / span 3;
   }
@@ -1544,11 +1545,6 @@ dialog::backdrop {
   [data-page='tasks'] .data-table td:nth-child(7) {
     grid-column: 3;
     grid-row: 3;
-  }
-
-  /* The "nothing here" row is one cell for the whole list, not a title cell. */
-  [data-page='tasks'] .data-table td.empty {
-    grid-column: 1 / -1;
   }
 }
 
@@ -1595,10 +1591,6 @@ dialog::backdrop {
 
   .data-table td.actions-cell {
     justify-self: end;
-  }
-
-  .row-actions {
-    gap: var(--space-4);
   }
 
   /* Dashboard: the task and its result, then group, plan and next run. */
@@ -1661,11 +1653,6 @@ dialog::backdrop {
 
   [data-page='groups'] .hide-sm {
     display: block;
-  }
-
-  /* A "nothing here" row is one cell for the whole block, on every page. */
-  [data-page] .data-table td.empty {
-    grid-column: 1 / -1;
   }
 
   .page-title {

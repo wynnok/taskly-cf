@@ -215,17 +215,18 @@
   background: var(--color-danger-soft);
 }
 
-/* Once the task rows restack, the header row is clipped away, so the toolbar
-   carries its own select-all for those widths. */
+/* Once the task rows restack (the tasks table rules in components.css), the
+   header row is clipped away with it, so the toolbar carries its own select-all
+   for those widths. The base label rule stacks its children, hence the row. */
 .batch-toolbar .select-all {
   display: none;
   flex: none;
   flex-direction: row;
   align-items: center;
   white-space: nowrap;
-  gap: var(--space-6);
   color: var(--color-muted);
   font-size: var(--text-xs);
+  font-weight: 400;
   cursor: pointer;
 }
 
@@ -572,6 +573,7 @@
 }
 
 @media (max-width: 1199px) {
+  /* Mirrors the task-table restack, which starts at the same width. */
   .batch-toolbar .select-all {
     display: inline-flex;
   }

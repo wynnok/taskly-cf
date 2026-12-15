@@ -1457,18 +1457,21 @@ dialog::backdrop {
 }
 
 /* The task table is the one table whose content needs ~730px by itself: seven
-   columns, and six of them measure 707px before the title gets a pixel. At
-   1200px the panel is 898px, which leaves the title column ~190px - about the
-   least it can show before it is a sliver. Under that width a row restacks into
-   a block, so the panel never scrolls sideways. Every other table keeps its
-   columns until the shared restack below; above this width the column widths
-   live with the rest of the tasks rules in pages.css. */
+   columns, and six of them measure ~707px before the title gets a pixel. Under
+   ~1200px the title column has no room left, so a row restacks into a block
+   instead of shrinking into a sliver. Every other table keeps its columns until
+   the shared restack below; above this width the column widths live with the
+   rest of the tasks rules in pages.css. */
 @media (max-width: 1199px) {
+  /* Clipped rather than removed, so the header still names the columns. It is
+     also kept out of the tab order: the toolbar carries the reachable select-all
+     for this width (pages.css). */
   [data-page='tasks'] .data-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
+    visibility: hidden;
     clip-path: inset(50%);
   }
 

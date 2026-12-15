@@ -232,6 +232,15 @@
   font-size: var(--text-xs);
 }
 
+/* The title column absorbs the panel's spare width, so the seven columns add
+   up to the panel instead of scrolling sideways by the width of a little
+   padding. The other columns hold their content width in an auto-layout
+   table, and the message preview takes its width from the column, not the
+   other way round. */
+.data-table th.title-col {
+  width: 100%;
+}
+
 /* ============================================================
    Calendar
    ============================================================ */

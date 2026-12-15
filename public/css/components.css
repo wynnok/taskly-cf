@@ -1081,14 +1081,6 @@ label small {
   font-size: var(--text-md);
 }
 
-/* Task list: every column keeps its content width and the title column takes
-   the slack. A 1% hint is below any column's min-content, so an auto-layout
-   table resolves it to the content width and hands the rest of the panel to
-   the one column without a hint. */
-[data-page='tasks'] .data-table th:not(.task-col) {
-  width: 1%;
-}
-
 .data-table th,
 .table-wrap > table th {
   padding: var(--space-8) var(--space-16);
@@ -1177,7 +1169,7 @@ a.row-title:hover {
 
 .task-message {
   flex: 1 0 100%;
-  /* The preview is the flexible column: it fills the cell but never widens it. */
+  /* The preview fills its column but never decides the column's width. */
   contain: inline-size;
   color: var(--color-muted);
   font-size: var(--text-xs);

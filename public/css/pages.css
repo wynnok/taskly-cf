@@ -215,6 +215,20 @@
   background: var(--color-danger-soft);
 }
 
+/* Once the task rows restack, the header row is clipped away, so the toolbar
+   carries its own select-all for those widths. */
+.batch-toolbar .select-all {
+  display: none;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  white-space: nowrap;
+  gap: var(--space-6);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
 .pagination {
   display: flex;
   align-items: center;
@@ -554,6 +568,12 @@
 @media (max-width: 1279px) {
   .chart-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1199px) {
+  .batch-toolbar .select-all {
+    display: inline-flex;
   }
 }
 

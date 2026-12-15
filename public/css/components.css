@@ -1457,11 +1457,12 @@ dialog::backdrop {
 }
 
 /* The task table is the one table whose content needs ~730px by itself: seven
-   columns, three of them carrying a schedule, a result and a row of buttons.
-   Under 1200px a row restacks into a block, so the title column never
-   collapses into a sliver and the panel never scrolls sideways. Every other
-   table keeps its columns until the shared restack below; above this width
-   the column widths live with the rest of the tasks rules in pages.css. */
+   columns, and six of them measure 707px before the title gets a pixel. At
+   1200px the panel is 898px, which leaves the title column ~190px - about the
+   least it can show before it is a sliver. Under that width a row restacks into
+   a block, so the panel never scrolls sideways. Every other table keeps its
+   columns until the shared restack below; above this width the column widths
+   live with the rest of the tasks rules in pages.css. */
 @media (max-width: 1199px) {
   [data-page='tasks'] .data-table thead {
     position: absolute;

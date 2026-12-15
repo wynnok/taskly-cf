@@ -1459,6 +1459,99 @@ dialog::backdrop {
   }
 }
 
+/* The task table is the one table whose content alone needs ~730px: seven
+   columns, three of them carrying a schedule, a result and a row of buttons.
+   Below this width a row restacks into a block, so the title column never
+   collapses into a sliver and the panel never scrolls sideways. Every other
+   table keeps its columns until the shared restack below. */
+@media (max-width: 1199px) {
+  [data-page='tasks'] .data-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  [data-page='tasks'] .data-table,
+  [data-page='tasks'] .data-table tbody {
+    display: block;
+  }
+
+  [data-page='tasks'] .data-table tr {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: var(--space-6) var(--space-12);
+    padding: var(--space-12) var(--space-16);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  [data-page='tasks'] .data-table td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  [data-page='tasks'] .data-table td.checkbox-cell {
+    align-self: start;
+    padding-top: var(--space-2);
+  }
+
+  [data-page='tasks'] .data-table td.switch-cell,
+  [data-page='tasks'] .data-table td.actions-cell,
+  [data-page='tasks'] .row-actions {
+    justify-self: end;
+  }
+
+  [data-page='tasks'] .task-message {
+    max-width: 100%;
+  }
+
+  /* Check, title and switch on one line, then the plan, then the result. */
+  [data-page='tasks'] .data-table td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+
+  [data-page='tasks'] .data-table td:nth-child(2) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  [data-page='tasks'] .data-table td:nth-child(5) {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  [data-page='tasks'] .data-table td:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  [data-page='tasks'] .data-table td:nth-child(4) {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  [data-page='tasks'] .data-table td:nth-child(6) {
+    grid-column: 2;
+    grid-row: 3;
+  }
+
+  [data-page='tasks'] .data-table td:nth-child(7) {
+    grid-column: 3;
+    grid-row: 3;
+  }
+
+  /* The "nothing here" row is one cell for the whole list, not a title cell. */
+  [data-page='tasks'] .data-table td.empty {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 640px) {
   #main {
     padding: var(--space-24) var(--space-16) var(--space-48);
@@ -1500,65 +1593,12 @@ dialog::backdrop {
     display: block;
   }
 
-  .data-table td.checkbox-cell {
-    align-self: start;
-    padding-top: var(--space-2);
-  }
-
   .data-table td.actions-cell {
-    justify-self: end;
-  }
-
-  .data-table td.switch-cell {
     justify-self: end;
   }
 
   .row-actions {
     gap: var(--space-4);
-  }
-
-  .task-message {
-    max-width: 100%;
-  }
-
-  /* Tasks: check, title and switch on one line, then the plan, then the result. */
-  [data-page='tasks'] .data-table tr {
-    grid-template-columns: 22px minmax(0, 1fr) auto;
-  }
-
-  [data-page='tasks'] .data-table td:nth-child(1) {
-    grid-column: 1;
-    grid-row: 1 / span 3;
-  }
-
-  [data-page='tasks'] .data-table td:nth-child(2) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  [data-page='tasks'] .data-table td:nth-child(5) {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  [data-page='tasks'] .data-table td:nth-child(3) {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  [data-page='tasks'] .data-table td:nth-child(4) {
-    grid-column: 3;
-    grid-row: 2;
-  }
-
-  [data-page='tasks'] .data-table td:nth-child(6) {
-    grid-column: 2;
-    grid-row: 3;
-  }
-
-  [data-page='tasks'] .data-table td:nth-child(7) {
-    grid-column: 3;
-    grid-row: 3;
   }
 
   /* Dashboard: the task and its result, then group, plan and next run. */
@@ -1621,6 +1661,11 @@ dialog::backdrop {
 
   [data-page='groups'] .hide-sm {
     display: block;
+  }
+
+  /* A "nothing here" row is one cell for the whole block, on every page. */
+  [data-page] .data-table td.empty {
+    grid-column: 1 / -1;
   }
 
   .page-title {
